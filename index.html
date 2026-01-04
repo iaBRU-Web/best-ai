@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>🚀 BRU AI — Smooth Drag & Drop</title>
+</head>
+<body>
+
+    <header style="padding: 15px 25px; background: var(--panel); border-bottom: 1px solid rgba(255,255,255,0.1);">
+        <h2 style="color: var(--accent); margin:0;">BRU AI <span style="font-weight: normal; font-size: 0.8rem; color: white; opacity: 0.6;">Enhanced Drag & Drop</span></h2>
+    </header>
+
+    <div id="chat-display">
+        <div class="bubble ai">Ready. Drag a photo or code file anywhere into the box below to start!</div>
+    </div>
+
+    <div class="input-area" id="drop-area">
+        <div id="preview-bar" class="preview-bar">
+            <span id="file-name-display">File ready...</span>
+            <button onclick="clearFile()" style="background:none; color:#ff4444; padding:0; font-size:1.2rem;">✕</button>
+        </div>
+        <div class="input-box" id="input-box">
+            <input type="file" id="file-in" hidden onchange="handleFileSelect(this.files)">
+            <button onclick="document.getElementById('file-in').click()" style="background:none; font-size:1.2rem; padding:0; cursor:pointer;">📎</button>
+            <input type="text" id="msg-input" placeholder="Message or drop file here...">
+            <button onclick="handleSend()">Send</button>
+        </div>
+    </div>
+    <style>
+        :root { --bg: #0f172a; --panel: #1e293b; --accent: #10b981; --text: #f1f5f9; --user-msg: #334155; --drop-bg: rgba(16, 185, 129, 0.1); }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; height: 100vh; display: flex; flex-direction: column; margin: 0; overflow: hidden; }
+        
+        #chat-display { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; scroll-behavior: smooth; }
+        .bubble { max-width: 85%; padding: 16px 22px; border-radius: 18px; line-height: 1.6; word-wrap: break-word; font-size: 1rem; }
+        .ai { align-self: flex-start; background: var(--panel); border: 1px solid rgba(255,255,255,0.1); }
+        .user { align-self: flex-end; background: var(--user-msg); border-bottom-right-radius: 4px; }
+
+        .input-area { padding: 20px; background: var(--bg); border-top: 1px solid rgba(255,255,255,0.1); position: relative; }
+        
+        .input-box { 
+            background: var(--panel); 
+            border: 2px solid rgba(255,255,255,0.1); 
+            border-radius: 20px; 
+            padding: 12px 18px; 
+            display: flex; 
+            gap: 12px; 
+            align-items: center; 
+            transition: all 0.3s ease;
+        }
+        .input-box.dragover { 
+            border-color: var(--accent); 
+            background: var(--drop-bg); 
+            transform: scale(1.01);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+        }
+
+        input[type="text"] { flex: 1; background: transparent; border: none; color: var(--text); outline: none; font-size: 1rem; }
+        .preview-bar { display: none; padding: 10px; background: var(--user-msg); border-radius: 10px; margin-bottom: 10px; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--accent); animation: slideUp 0.3s ease; }
+        
+        button { background: var(--accent); color: white; border: none; border-radius: 10px; padding: 10px 20px; cursor: pointer; font-weight: bold; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+
+    <script type="module">
+
+        const API_KEY = import.meta.env.VITE_GROQ_API_KEY; 
+        let attachedFile = null, attachedText = null, attachedBase64 = null;
+
+        const dropArea = document.getElementById('drop-area');
+        const inputBox = document.getElementById('input-box');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+            dropArea.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); });
+        });
+
+        dropArea.addEventListener('dragover', () => inputBox.classList.add('dragover'));
+        dropArea.addEventListener('dragleave', () => inputBox.classList.remove('dragover'));
+        dropArea.addEventListener('drop', (e) => {
+            inputBox.classList.remove('dragover');
+            handleFileSelect(e.dataTransfer.files);
+        });
+
+        document.getElementById('msg-input').onkeydown = (e) => { if(e.key === "Enter") handleSend(); };
+
+        async function handleFileSelect(files) {
+            if (!files.length) return;
+            const file = files[0];
+            if (file.type.startsWith('video/') || file.type.startsWith('audio/')) return;
+
+            attachedFile = file;
+            document.getElementById('preview-bar').style.display = 'flex';
+            document.getElementById('file-name-display').innerText = `📄 ${file.name} attached`;
+            
+            const reader = new FileReader();
+            if (file.type.startsWith('image/')) {
+                reader.onload = (e) => attachedBase64 = e.target.result.split(',')[1];
+                reader.readAsDataURL(file);
+            } else {
+                reader.onload = (e) => attachedText = e.target.result;
+                reader.readAsText(file);
+            }
+        }
+
+        window.clearFile = function() { 
+            attachedFile = attachedText = attachedBase64 = null; 
+            document.getElementById('preview-bar').style.display = 'none'; 
+        };
+
+        window.handleSend = async function() {
+            const input = document.getElementById('msg-input');
+            const text = input.value.trim();
+            if (!text && !attachedFile) return;
+
+            const drawKeywords = ["draw", "creating", "making", "generating", "painting"];
+            if (drawKeywords.some(kw => text.toLowerCase().includes(kw))) {
+                window.open("https://bruno-ai-code.vercel.app", "_blank");
+                input.value = '';
+                return;
+            }
+
+            appendMsg(text || `Analyzed: ${attachedFile?.name}`, 'user');
+            input.value = '';
+            processAI(text);
+            clearFile();
+        };
+
+        async function processAI(prompt) {
+            const aiBubble = appendMsg("", 'ai');
+            // Fixed: Use standard Groq vision model
+            const model = attachedBase64 ? "llama-3.2-11b-vision-preview" : "llama-3.3-70b-versatile"; 
+            
+            let content = [{ type: "text", text: prompt || "Explain the attached file." }];
+            if (attachedBase64) content.push({ type: "image_url", image_url: { url: `data:${attachedFile.type};base64,${attachedBase64}` } });
+            if (attachedText) content[0].text += `\n\nFILE CONTENT:\n${attachedText}`;
+
+            try {
+                const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                    method: "POST",
+                    headers: { 
+                        "Authorization": `Bearer ${API_KEY}`, // Fixed: Changed GROQ_KEY to API_KEY
+                        "Content-Type": "application/json" 
+                    },
+                    body: JSON.stringify({ model, messages: [{ role: "user", content }], stream: true })
+                });
+
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let fullText = "", displayedText = "";
+
+                const timer = setInterval(() => {
+                    if (displayedText.length < fullText.length) {
+                        displayedText += fullText.charAt(displayedText.length);
+                        aiBubble.innerText = displayedText;
+                        document.getElementById('chat-display').scrollTop = document.getElementById('chat-display').scrollHeight;
+                    }
+                }, 10);
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split("\n");
+                    for (const line of lines) {
+                        if (line.startsWith("data: ") && line !== "data: [DONE]") {
+                            const data = JSON.parse(line.slice(6));
+                            fullText += data.choices[0].delta.content || "";
+                        }
+                    }
+                }
+            } catch (err) { 
+                aiBubble.innerText = "Error: Connection issue. Check your Vercel Environment Variables."; 
+            }
+        }
+
+        function appendMsg(content, role) {
+            const d = document.createElement('div');
+            d.className = `bubble ${role}`;
+            d.innerText = content;
+            const chat = document.getElementById('chat-display');
+            chat.appendChild(d);
+            chat.scrollTop = chat.scrollHeight;
+            return d;
+        }
+    </script>
+</body>
+</html>
