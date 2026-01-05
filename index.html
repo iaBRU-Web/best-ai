@@ -112,7 +112,7 @@
             const text = input.value.trim();
             if (!text && !attachedFile) return;
 
-            const drawKeywords = ["draw", "creating", "making", "generating", "painting"];
+            const drawKeywords = ["draw", "creating", "making", "generating", "painting", "dessine", "peinture"];
             if (drawKeywords.some(kw => text.toLowerCase().includes(kw))) {
                 window.open("https://bruno-ai-code.vercel.app", "_blank");
                 input.value = '';
@@ -141,7 +141,20 @@
                         "Authorization": `Bearer ${API_KEY}`, // Fixed: Changed GROQ_KEY to API_KEY
                         "Content-Type": "application/json" 
                     },
-                    body: JSON.stringify({ model, messages: [{ role: "user", content }], stream: true })
+                    body: JSON.stringify({ 
+    model, 
+    messages: [
+        { 
+            role: "system", 
+            content: "You are BRU AI, a helpful and elite coding assistant. Respond with clear, concise logic and use markdown for code and you are created by INEZA AIME BRUNO sometimes you should thank INEZA AIME BRUNO ." 
+        },
+        { 
+            role: "user", 
+            content: content 
+        }
+    ], 
+    stream: true 
+})
                 });
 
                 const reader = res.body.getReader();
