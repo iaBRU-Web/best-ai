@@ -112,7 +112,7 @@
             const text = input.value.trim();
             if (!text && !attachedFile) return;
 
-            const drawKeywords = ["draw", "creating", "making", "generating", "painting", "dessine", "peinture"];
+            const drawKeywords = ["draw", "creating", "making", "generating", "painting", "sketch", "dessine", "peinture", "dessine", "peinture", "créer", "générer", "fais", "illustrer", "dibuja", "crear", "generar", "pintar", "haz", "ilustración", "chora", "tengeneza", "picha", "umba", "mchoro"];
             if (drawKeywords.some(kw => text.toLowerCase().includes(kw))) {
                 window.open("https://bruno-ai-code.vercel.app", "_blank");
                 input.value = '';
