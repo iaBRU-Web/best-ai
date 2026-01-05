@@ -141,7 +141,7 @@
                         "Authorization": `Bearer ${API_KEY}`, // Fixed: Changed GROQ_KEY to API_KEY
                         "Content-Type": "application/json" 
                     },
-               body: JSON.stringify({ model, messages: [{ role: "user", content }], stream: true })                });
+               body: JSON.stringify({ model, messages: [{ role: "system", content: "You are BRU AI, Made by INEZA AIME BRUNO . And remember we are in 2026 . An elite coding assistant. And Mostly thank INEZA AIME BRUNO " }, { role: "user", content }], stream: true })                });
 
                 const reader = res.body.getReader();
                 const decoder = new TextDecoder();
